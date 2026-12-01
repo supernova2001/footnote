@@ -10,6 +10,60 @@ export const metadata: Metadata = {
     "What each part of Footnote does, and the AI architecture behind it: retrieval, agents, fact-checking, MCP and evaluation.",
 };
 
+type UseCase = {
+  title: string;
+  who: string;
+  what: ReactNode;
+  example: string;
+  modules: { label: string; href: string }[];
+};
+
+const USE_CASES: UseCase[] = [
+  {
+    title: "Read historical scholars in their own words",
+    who: "Students, teachers and curious readers",
+    what: "Ask about Ida B. Wells, Carter G. Woodson, W. E. B. Du Bois, Frederick Douglass, Anna Julia Cooper and other Black American scholars, writers and educators. Answers are built from their public-domain books and biographies, every sentence links to the passage it came from, and quotations keep their original wording.",
+    example: "What did Ida B. Wells write about the press?",
+    modules: [
+      { label: "Ask", href: "#ask" },
+      { label: "Scholars", href: "#scholars" },
+    ],
+  },
+  {
+    title: "Understand current research without the jargon",
+    who: "Anyone curious about a field, and practitioners outside it",
+    what: "Ask about open-access papers by working researchers, from public health and social work to veterinary science and computer science. You get a plain-language answer that cites the papers it relies on, or a clear statement that the collection doesn’t cover the question.",
+    example: "How do older adults prepare for and cope with extreme heat?",
+    modules: [{ label: "Ask", href: "#ask" }],
+  },
+  {
+    title: "Turn a scholar’s text into a story for any reader",
+    who: "Educators, researchers and science communicators",
+    what: "Pick one work, a historical book or a research paper, or a scholar’s whole body of work, and a reader: grade 4, grade 8 or general adult. Agents write a short article from those texts alone, fact-check every claim against them, and hold it until a person approves it.",
+    example: "What schooling looked like for Black children before 1861, for grade 4 readers.",
+    modules: [
+      { label: "Write", href: "#write" },
+      { label: "Scholars", href: "#scholars" },
+    ],
+  },
+  {
+    title: "Give your AI assistant a source it can cite",
+    who: "Developers and teams using AI assistants",
+    what: (
+      <>
+        Connect Claude Code or any MCP client to Footnote. Your assistant can search and read the scholars’ texts,
+        each with its licence, or call <code className="font-mono text-xs">ask_corpus</code> for an answer that has
+        already been fact-checked.
+      </>
+    ),
+    example: "Use Footnote to find what Carter G. Woodson wrote about education.",
+    modules: [
+      { label: "Chat", href: "#chat" },
+      { label: "MCP", href: "#shared" },
+    ],
+  },
+];
+
 type Step = { title: string; text: ReactNode };
 
 type Module = {
@@ -295,7 +349,12 @@ function ModuleCard({ m }: { m: Module }) {
 }
 
 export default function HowItWorksPage() {
-  const toc = [...MODULES.map((m) => ({ id: m.id, label: m.name })), { id: "shared", label: "Shared building blocks" }, { id: "models", label: "Models right now" }];
+  const toc = [
+    { id: "use-cases", label: "Use cases" },
+    ...MODULES.map((m) => ({ id: m.id, label: m.name })),
+    { id: "shared", label: "Shared building blocks" },
+    { id: "models", label: "Models right now" },
+  ];
   return (
     <Container>
       <PageHeader eyebrow="How it works" title="How Footnote works">
@@ -305,6 +364,42 @@ export default function HowItWorksPage() {
       </PageHeader>
 
       <div className="space-y-10">
+        <section id="use-cases" aria-labelledby="use-cases-title" className="scroll-mt-20">
+          <h2 id="use-cases-title" className="mb-1 font-serif text-2xl font-semibold">
+            What you can do with the scholars’ texts
+          </h2>
+          <p className="mb-4 max-w-3xl text-muted">
+            The collection holds public-domain books and biographies of historical scholars, and openly licensed papers
+            by working researchers. These are the ways to use it.
+          </p>
+          <div className="grid gap-4 md:grid-cols-2">
+            {USE_CASES.map((u) => (
+              <Card key={u.title} className="flex flex-col gap-3 p-5">
+                <div>
+                  <h3 className="font-serif text-lg font-semibold">{u.title}</h3>
+                  <p className="font-mono text-xs uppercase tracking-[0.1em] text-accent">{u.who}</p>
+                </div>
+                <p className="text-sm text-muted">{u.what}</p>
+                <p className="rounded-md border border-rule bg-sunk px-3 py-2 text-sm">
+                  <span className="mr-1.5 text-xs uppercase tracking-[0.1em] text-muted">Try</span>“{u.example}”
+                </p>
+                <div className="mt-auto flex flex-wrap items-center gap-1.5 text-sm">
+                  <span className="mr-1 text-muted">Uses</span>
+                  {u.modules.map((mod) => (
+                    <a
+                      key={mod.label}
+                      href={mod.href}
+                      className="inline-flex rounded border border-accent/30 bg-accent-soft px-1.5 py-0.5 font-mono text-[11px] leading-none text-accent hover:underline"
+                    >
+                      {mod.label}
+                    </a>
+                  ))}
+                </div>
+              </Card>
+            ))}
+          </div>
+        </section>
+
         <Card className="p-5 sm:p-6">
           <h2 className="mb-1 font-serif text-xl font-semibold">The rule every answer follows</h2>
           <p className="mb-4 max-w-3xl text-sm text-muted">
