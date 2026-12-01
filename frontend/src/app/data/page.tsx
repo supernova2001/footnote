@@ -25,6 +25,12 @@ const SOURCES: { name: string; what: string; licenses: LicenseId[]; how: string 
     licenses: ["CC-BY-4.0", "CC0-1.0"],
     how: "Europe PMC REST API. The licence field is checked before anything is stored; NC and ND licences are refused.",
   },
+  {
+    name: "Contemporary research papers",
+    what: "Open-access abstracts and full texts by working researchers, imported from a researcher-profile dataset. Researchers appear only as bylines.",
+    licenses: ["CC-BY-4.0", "CC-BY-SA-4.0", "CC0-1.0"],
+    how: "Each source’s licence is re-verified through Crossref, Europe PMC or arXiv records, or the source page. Anything without an explicit open licence is refused.",
+  },
 ];
 
 export default function DataPage() {
@@ -47,7 +53,7 @@ export default function DataPage() {
           <h2 id="sources" className="mb-3 font-serif text-2xl font-semibold">
             Sources
           </h2>
-          <ul className="grid gap-4 md:grid-cols-3">
+          <ul className="grid gap-4 md:grid-cols-2">
             {SOURCES.map((s) => (
               <li key={s.name} className="flex flex-col gap-2 rounded-lg border border-rule bg-surface p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">

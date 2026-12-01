@@ -168,12 +168,14 @@ class Ingestor:
             return
         chunks = chunk_document(doc)
         doc.chunk_count = len(chunks)
-        await self.repo.upsert_document(doc)
-        await self.repo.replace_chunks(doc.id, chunks)
+        # Index before recording the document. If indexing fails (a rate limit, a quota), the database still
+        # holds the previous version, so the next run retries this document instead of skipping it as unchanged.
         if self.store is not None:
             if existing:
                 await self.store.delete_document(doc.id)
             report.indexed += await self.store.upsert(chunks)
+        await self.repo.upsert_document(doc)
+        await self.repo.replace_chunks(doc.id, chunks)
         report.documents += 1
         report.chunks += len(chunks)
 

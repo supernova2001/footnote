@@ -18,14 +18,14 @@ import mcp.types as mt
 from mcp.server.mcpserver import MCPServer
 
 from footnote.auth import current_owner
+from footnote.corpus.profile import CORPUS_DESCRIPTION
 from footnote.domain import Audience, Strategy
 from footnote.services import Services
 
-INSTRUCTIONS = """\
-Footnote is a research collection: biographies and public-domain writings of historical Black \
-American scholars, writers and educators, plus open-access research papers on reading and literacy. \
-Every passage carries its source and licence. Use ask_corpus for questions (answers are \
-fact-checked against the passages); search_passages and get_passage to read sources directly."""
+INSTRUCTIONS = f"""\
+Footnote is {CORPUS_DESCRIPTION}. Every passage carries its source and licence. Use ask_corpus for \
+questions (answers are fact-checked against the passages); search_passages and get_passage to read \
+sources directly; list_scholars and get_scholar to see who is covered."""
 
 READ = mt.ToolAnnotations(read_only_hint=True, open_world_hint=False)
 

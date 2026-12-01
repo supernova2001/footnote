@@ -15,8 +15,9 @@ import asyncio
 import hashlib
 import math
 import re
+import time
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass
 from typing import Any, Protocol
 
@@ -25,6 +26,39 @@ import structlog
 from footnote.domain import Chunk
 
 log = structlog.get_logger(__name__)
+
+# Pinecone embeds on write, and its Starter plan caps embedding tokens per minute (see Pinecone's rate-limit
+# docs). Writes are paced under this budget, with headroom; tokens are estimated at four characters each.
+EMBED_TOKENS_PER_MINUTE = 200_000
+UPSERT_GROUP = 96
+
+
+class TokenPacer:
+    """Spends estimated tokens within a fixed one-minute window, waiting when the next spend would exceed it."""
+
+    def __init__(
+        self,
+        per_minute: int,
+        *,
+        clock: Callable[[], float] = time.monotonic,
+        sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
+    ) -> None:
+        self.per_minute = per_minute
+        self._clock = clock
+        self._sleep = sleep
+        self._window_start = clock()
+        self._spent = 0
+
+    async def spend(self, tokens: int) -> None:
+        now = self._clock()
+        if now - self._window_start >= 60:
+            self._window_start, self._spent = now, 0
+        if self._spent and self._spent + tokens > self.per_minute:
+            wait = 60 - (now - self._window_start)
+            log.info("embed_pacing_wait", seconds=round(wait, 1), spent=self._spent)
+            await self._sleep(wait)
+            self._window_start, self._spent = self._clock(), 0
+        self._spent += tokens
 
 
 @dataclass(frozen=True)
@@ -82,6 +116,7 @@ class PineconeStore:
         self.region = region
         self._index: Any = None
         self._lock = asyncio.Lock()
+        self._pacer = TokenPacer(EMBED_TOKENS_PER_MINUTE)
 
     async def _idx(self) -> Any:
         async with self._lock:
@@ -128,12 +163,17 @@ class PineconeStore:
             }
             for c in chunks
         ]
-        result = await idx.documents.batch_upsert(
-            namespace=self.namespace, documents=records, batch_size=48, show_progress=False
-        )
-        if result.failed_item_count:
-            raise RuntimeError(f"Pinecone upsert: {result.failed_item_count} of {len(records)} records failed")
-        return result.successful_item_count
+        upserted = 0
+        for start in range(0, len(records), UPSERT_GROUP):
+            group = records[start : start + UPSERT_GROUP]
+            await self._pacer.spend(sum(len(r["text"]) for r in group) // 4 + 1)
+            result = await idx.documents.batch_upsert(
+                namespace=self.namespace, documents=group, batch_size=48, show_progress=False
+            )
+            if result.failed_item_count:
+                raise RuntimeError(f"Pinecone upsert: {result.failed_item_count} of {len(group)} records failed")
+            upserted += result.successful_item_count
+        return upserted
 
     async def delete_document(self, document_id: str) -> None:
         idx = await self._idx()

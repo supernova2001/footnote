@@ -45,11 +45,23 @@ def _authenticate(keys: dict[str, str], authorization: str) -> str:
 
 
 class MCPAuthMiddleware:
-    """Protect the mounted MCP ASGI app, which cannot use FastAPI dependencies."""
+    """Protect the mounted MCP ASGI app, which cannot use FastAPI dependencies.
 
-    def __init__(self, app: Any, keys: dict[str, str]) -> None:
+    It authenticates like the API routes and applies the same daily spending cap: ask_corpus and
+    start_draft spend model tokens, so a public /mcp endpoint must not be a way around the budget.
+    """
+
+    def __init__(self, app: Any, keys: dict[str, str], daily_budget_usd: float = float("inf")) -> None:
         self.app = app
         self.keys = keys
+        self.daily_budget_usd = daily_budget_usd
+
+    async def _budget_left(self, scope: dict[str, Any]) -> bool:
+        services = getattr(getattr(scope.get("app"), "state", None), "services", None)
+        if services is None or services.offline:
+            return True
+        spent: float = await services.repo.get_spend()
+        return spent < self.daily_budget_usd
 
     async def __call__(self, scope: dict[str, Any], receive: Any, send: Any) -> None:
         if scope.get("type") != "http" or not str(scope.get("path", "")).startswith("/mcp"):
@@ -62,6 +74,11 @@ class MCPAuthMiddleware:
             await JSONResponse({"detail": exc.detail}, status_code=exc.status_code, headers=exc.headers)(
                 scope, receive, send
             )
+            return
+        if scope.get("method") == "POST" and not await self._budget_left(scope):
+            await JSONResponse(
+                {"detail": "Today's demo budget is used up; it resets at midnight UTC."}, status_code=429
+            )(scope, receive, send)
             return
         token = current_owner.set(owner_id)
         try:
@@ -186,7 +203,7 @@ def create_app(services: Services | None = None, settings: Settings | None = Non
         allow_headers=["*"],
         expose_headers=["mcp-session-id"],
     )
-    app.add_middleware(MCPAuthMiddleware, keys=settings.api_keys)
+    app.add_middleware(MCPAuthMiddleware, keys=settings.api_keys, daily_budget_usd=settings.daily_budget_usd)
 
     def svc(request: Request) -> Services:
         return request.app.state.services
@@ -315,7 +332,10 @@ def create_app(services: Services | None = None, settings: Settings | None = Non
 
 
 def main() -> None:
-    """`footnote-api`: run the API with uvicorn."""
+    """`footnote-api`: run the API with uvicorn, on $PORT when the host assigns one (default 8000)."""
+    import os
+
     import uvicorn
 
-    uvicorn.run("footnote.api.app:create_app", factory=True, host="0.0.0.0", port=8000, proxy_headers=True)
+    port = int(os.environ.get("PORT", "8000"))
+    uvicorn.run("footnote.api.app:create_app", factory=True, host="0.0.0.0", port=port, proxy_headers=True)

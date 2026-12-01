@@ -231,5 +231,6 @@ indexed, citable passages.
 | [Architecture](docs/architecture.md) | Components, ingestion, retrieval, each agent, MCP, the judge, cost and safety, and known limits |
 | [API contract](docs/api-contract.md) | The HTTP, streaming and MCP interfaces |
 | [Development guide](docs/development.md) | Running Footnote locally, with or without API keys, and running the evaluations |
+| [Deployment guide](docs/deployment.md) | Free deployment on Render, Vercel, MongoDB Atlas and Pinecone |
 | [Fine-tuning](finetune/README.md) | Dataset design, training and serving of the judge |
 | [Model card](finetune/MODEL_CARD.md) · [Data card](finetune/DATA_CARD.md) | The judge model and its training data |

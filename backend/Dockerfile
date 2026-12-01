@@ -17,6 +17,7 @@ RUN uv sync --frozen --no-dev
 RUN useradd --create-home --uid 10001 footnote && chown -R footnote /app
 USER footnote
 ENV PATH="/app/.venv/bin:$PATH"
+# Listens on $PORT when the host sets one (Render, Cloud Run, Koyeb), otherwise 8000.
 EXPOSE 8000
-HEALTHCHECK --interval=30s --timeout=5s CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health')"
+HEALTHCHECK --interval=30s --timeout=5s CMD python -c "import os, urllib.request; urllib.request.urlopen('http://127.0.0.1:' + os.environ.get('PORT', '8000') + '/api/health')"
 CMD ["footnote-api"]

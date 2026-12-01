@@ -1,0 +1,47 @@
+# Render Blueprint for Footnote's API on the free plan: Render → New → Blueprint → this repository.
+# Values marked `sync: false` are secrets or deployment-specific; Render asks for them in its dashboard.
+# The step-by-step guide is docs/deployment.md.
+services:
+  - type: web
+    name: footnote-api
+    runtime: docker
+    plan: free
+    branch: main
+    dockerContext: ./backend
+    dockerfilePath: ./backend/Dockerfile
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: FOOTNOTE_OFFLINE
+        value: "0"
+      - key: FOOTNOTE_STORAGE
+        value: cloud
+      # The cheapest OpenAI tiers; one setting moves every route (see backend/config/models.yaml).
+      - key: FOOTNOTE_LLM_PROVIDER
+        value: openai
+      - key: FOOTNOTE_JUDGE_BACKEND
+        value: api
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: MONGODB_URI
+        sync: false
+      - key: MONGODB_DB
+        value: footnote
+      - key: PINECONE_API_KEY
+        sync: false
+      - key: PINECONE_INDEX
+        value: footnote
+      - key: PINECONE_NAMESPACE
+        value: corpus
+      # JSON lists, e.g. ["https://your-app.vercel.app"] and ["footnote-api.onrender.com"].
+      - key: CORS_ORIGINS
+        sync: false
+      - key: MCP_ALLOWED_HOSTS
+        sync: false
+      # Public demo protection: requests per minute per visitor, and a daily model-spend cap in USD.
+      - key: RATE_LIMIT_PER_MINUTE
+        value: "6"
+      - key: DAILY_BUDGET_USD
+        value: "1"
+      - key: LANGSMITH_TRACING
+        value: "false"

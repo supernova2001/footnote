@@ -132,3 +132,18 @@ def test_api_keys_authenticate_and_isolate_draft_owners(settings: Settings) -> N
         mcp_headers = {"accept": "application/json, text/event-stream", "host": "localhost:8000"}
         assert c.post("/mcp", json=init, headers=mcp_headers).status_code == 401
         assert c.post("/mcp", json=init, headers={**mcp_headers, **alice}).status_code == 200
+
+
+def test_mcp_endpoint_respects_the_daily_budget(settings: Settings) -> None:
+    capped = settings.model_copy(update={"daily_budget_usd": 0.5})
+    with TestClient(create_app(settings=capped)) as c:
+        services = c.app.state.services  # type: ignore[attr-defined]
+        services.offline = False  # the cap applies when real models spend money
+        c.portal.call(services.repo.add_spend, 1.0)  # type: ignore[union-attr]
+        resp = c.post(
+            "/mcp",
+            json={"jsonrpc": "2.0", "id": 1, "method": "tools/list"},
+            headers={"accept": "application/json, text/event-stream"},
+        )
+        assert resp.status_code == 429
+        assert "budget" in resp.json()["detail"]

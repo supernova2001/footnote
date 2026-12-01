@@ -15,9 +15,13 @@ from __future__ import annotations
 import asyncio
 from collections.abc import Sequence
 
+import structlog
+
 from footnote.db.repo import Repo
 from footnote.domain import Passage, Strategy
 from footnote.retrieval.store import Hit, SearchStore
+
+log = structlog.get_logger(__name__)
 
 RRF_K = 60
 
@@ -32,9 +36,22 @@ def reciprocal_rank_fusion(rankings: Sequence[Sequence[Hit]], k: int = RRF_K) ->
 
 
 class Retriever:
-    def __init__(self, store: SearchStore, repo: Repo) -> None:
+    def __init__(self, store: SearchStore, repo: Repo, *, rerank_fallback: bool = True) -> None:
         self.store = store
         self.repo = repo
+        # When the hosted reranker fails (a free-tier monthly quota returns 429, or an outage), keep the
+        # hybrid order rather than failing the request. Evaluations turn this off so a quota problem
+        # can never pass for a reranking result.
+        self.rerank_fallback = rerank_fallback
+
+    async def _rerank(self, query: str, docs: Sequence[tuple[str, str]], top_n: int) -> list[Hit]:
+        try:
+            return await self.store.rerank(query, docs, top_n=top_n)
+        except Exception as exc:
+            if not self.rerank_fallback:
+                raise
+            log.warning("rerank_unavailable", error=type(exc).__name__, detail=str(exc)[:200])
+            return [Hit(doc_id, 0.0) for doc_id, _ in docs[:top_n]]
 
     async def search(
         self,
@@ -75,7 +92,7 @@ class Retriever:
         fused = [h for h in fused if h.id in chunks]
         if strategy == "hybrid_rerank":
             question = " ".join(queries)
-            fused = await self.store.rerank(question, [(h.id, chunks[h.id].text) for h in fused], top_n=k)
+            fused = await self._rerank(question, [(h.id, chunks[h.id].text) for h in fused], top_n=k)
         return [Passage.from_chunk(chunks[h.id], h.score) for h in fused[:k]]
 
     async def _rank(
@@ -101,4 +118,4 @@ class Retriever:
             return fused[:k]
         chunks = await self.repo.get_chunks(h.id for h in fused)
         docs = [(h.id, chunks[h.id].text) for h in fused if h.id in chunks]
-        return await self.store.rerank(query, docs, top_n=k)
+        return await self._rerank(query, docs, top_n=k)

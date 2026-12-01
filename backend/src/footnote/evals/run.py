@@ -436,6 +436,7 @@ async def run_evals(args: argparse.Namespace) -> int:
         print("evaluation gate passed")
         return 0
     services = await build_services(settings)
+    services.retriever.rerank_fallback = False  # a quota or outage must fail the run, not pass as a reranked result
     try:
         if args.suite == "build":
             print(f"wrote {await build_questions(services, args.limit or 120)}; next: footnote eval review")
