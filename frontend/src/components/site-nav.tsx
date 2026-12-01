@@ -11,6 +11,7 @@ export const NAV = [
   { href: "/scholars", label: "Scholars" },
   { href: "/evals", label: "Evals" },
   { href: "/data", label: "Data" },
+  { href: "/how-it-works", label: "How it works" },
 ] as const;
 
 function isActive(active: string | null, href: string) {

@@ -96,6 +96,8 @@ export type Health = {
   status: "ok";
   offline: boolean;
   models: Record<string, string>;
+  /** The grounding judge in use: an API model id, or the local / cascade judge's name. */
+  judge?: string;
   corpus: { scholars: number; documents: number; chunks: number };
 };
 
