@@ -147,3 +147,21 @@ def test_mcp_endpoint_respects_the_daily_budget(settings: Settings) -> None:
         )
         assert resp.status_code == 429
         assert "budget" in resp.json()["detail"]
+
+
+def test_cors_accepts_project_deployment_addresses_by_pattern(settings: Settings) -> None:
+    patterned = settings.model_copy(
+        update={
+            "cors_origins": ["https://footnote-mocha.vercel.app"],
+            "cors_origin_regex": r"^https://footnote-[a-z0-9-]+-team-projects\.vercel\.app$",
+        }
+    )
+    preflight = {"Access-Control-Request-Method": "POST", "Access-Control-Request-Headers": "content-type"}
+    with TestClient(create_app(settings=patterned)) as c:
+        for origin in ("https://footnote-mocha.vercel.app", "https://footnote-luyiwt04c-team-projects.vercel.app"):
+            ok = c.options("/api/ask", headers={"Origin": origin, **preflight})
+            assert ok.status_code == 200
+            assert ok.headers["access-control-allow-origin"] == origin
+        # Another team's look-alike address is refused.
+        bad = c.options("/api/ask", headers={"Origin": "https://footnote-x-other-projects.vercel.app", **preflight})
+        assert bad.status_code == 400

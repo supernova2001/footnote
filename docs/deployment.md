@@ -67,6 +67,11 @@ Address → Allow access from anywhere** (`0.0.0.0/0`). Compensate by using a da
 In Render, open the service's **Environment** and set `CORS_ORIGINS` to
 `["https://<your-vercel-domain>"]`. Saving redeploys the API.
 
+Vercel also gives every deployment its own address (`footnote-<id>-<team>.vercel.app`). To let those
+call the API too, set `CORS_ORIGIN_REGEX` to a pattern anchored to your own Vercel team, as `render.yaml`
+does: `^https://footnote-[a-z0-9-]+-<team>\.vercel\.app$`. Share the production domain, though:
+deployment addresses ask visitors to log in to Vercel unless you turn off Deployment Protection.
+
 ## 6. Check it works
 
 - The home page loads, and the health banner shows the live corpus.

@@ -36,6 +36,9 @@ services:
       # JSON lists, e.g. ["https://your-app.vercel.app"] and ["footnote-api.onrender.com"].
       - key: CORS_ORIGINS
         sync: false
+      # Also accept every deployment address of the Vercel project, not only its production domain.
+      - key: CORS_ORIGIN_REGEX
+        value: '^https://footnote-[a-z0-9-]+-supernova2001s-projects\.vercel\.app$'
       - key: MCP_ALLOWED_HOSTS
         sync: false
       # Public demo protection: requests per minute per visitor, and a daily model-spend cap in USD.

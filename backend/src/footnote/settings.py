@@ -67,6 +67,9 @@ class Settings(BaseSettings):
 
     # Public-demo protection: per-client rate limit and a daily spend ceiling on model calls.
     cors_origins: list[str] = Field(default=["http://localhost:3000"], alias="CORS_ORIGINS")
+    # Origins accepted by pattern, alongside CORS_ORIGINS: e.g. every deployment address of one Vercel project,
+    # ^https://footnote-[a-z0-9-]+-<team>\.vercel\.app$. Keep it anchored and scoped to your own team.
+    cors_origin_regex: str | None = Field(default=None, alias="CORS_ORIGIN_REGEX")
     # Host headers the MCP endpoint accepts when deployed (DNS-rebinding protection); empty = localhost only.
     mcp_allowed_hosts: list[str] = Field(default=[], alias="MCP_ALLOWED_HOSTS")
     rate_limit_per_minute: int = Field(default=12, alias="RATE_LIMIT_PER_MINUTE")
